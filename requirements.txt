@@ -1,0 +1,10 @@
+# Discord biblioteka sa podrškom za voice (verzija 2.7+ podržava obaveznu DAVE enkripciju)
+discord.py[voice]>=2.7.1
+davey
+PyNaCl>=1.5.0
+# Izvlačenje zvuka sa YouTube-a / SoundCloud-a (redovno ažurirati!)
+yt-dlp[default]>=2025.11.12
+yt-dlp-ejs
+# HTTP zahtevi (Deezer API, Spotify linkovi) i .env podešavanja
+aiohttp>=3.9
+python-dotenv>=1.0

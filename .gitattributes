@@ -1,0 +1,4 @@
+# Windows skripte moraju ostati sa CRLF krajevima redova — git ih ne sme menjati
+*.bat -text
+*.vbs -text
+*.txt -text

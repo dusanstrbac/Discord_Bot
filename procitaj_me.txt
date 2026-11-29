@@ -1,0 +1,558 @@
+=====================================================================
+                    MUZIČKI DISCORD BOT  (Python)
+=====================================================================
+
+SADRŽAJ
+  DEO 1 — INSTALACIJA I POKRETANJE
+    1.  Šta ti je potrebno
+    2.  Instalacija Pythona
+    3.  Instalacija FFmpeg-a
+    4.  Instalacija Deno-a (potrebno za YouTube)
+    5.  Registracija bota na Discord Developer Portalu
+    6.  Dodavanje (invite) bota na server
+    7.  Instalacija bota (install.bat)
+    8.  Podešavanje fajla .env
+    9.  Pokretanje bota (start.bat)
+    9a. Rad u pozadini i automatsko pokretanje sa Windows-om
+    9b. YouTube cookies (lični My Mix)
+    10. Rešavanje problema
+    11. Bezbednost
+
+  DEO 2 — O BOTU
+    12. Kako bot radi i kako pretražuje muziku
+    13. Platforme: YouTube, SoundCloud, Spotify, Deezer
+    14. Spisak komandi
+    15. Dugmići, automatski izlazak i ostale sitnice
+    16. Struktura projekta
+    17. Sva podešavanja (.env)
+    18. Predlozi za dalje
+
+
+=====================================================================
+                 DEO 1 — INSTALACIJA I POKRETANJE
+=====================================================================
+
+---------------------------------------------------------------------
+1. ŠTA TI JE POTREBNO
+---------------------------------------------------------------------
+  - Windows 10 ili 11 (uputstvo je pisano za Windows)
+  - Python 3.10 ili noviji (preporuka: 3.12 ili 3.13)
+  - FFmpeg   — program koji pretvara zvuk u format koji Discord prihvata
+  - Deno     — JavaScript okruženje koje yt-dlp koristi da bi YouTube radio
+  - Discord nalog i server na kome imaš dozvolu "Manage Server"
+    (ili si vlasnik servera)
+  - Računar mora biti uključen dok bot radi (bot radi sa tvog računara)
+
+  Napomena: NE treba ti nikakav plaćeni nalog — ni Spotify Premium,
+  ni Deezer Premium, ni YouTube Premium.
+
+  Najbrži način da sve instaliraš je "winget" (dolazi uz Windows 10/11).
+  Otvori PowerShell ili Command Prompt (Start -> ukucaj "cmd") i kucaj
+  komande iz koraka 2, 3 i 4. Posle instalacije ZATVORI i ponovo otvori
+  prozor da bi nove komande postale vidljive.
+
+---------------------------------------------------------------------
+2. INSTALACIJA PYTHONA
+---------------------------------------------------------------------
+  Opcija A (winget):
+      winget install Python.Python.3.12
+
+  Opcija B (ručno):
+      1. Idi na https://www.python.org/downloads/
+      2. Preuzmi najnoviji Python 3.12/3.13 za Windows
+      3. PRI INSTALACIJI OBAVEZNO ŠTIKLIRAJ: "Add python.exe to PATH"
+      4. Klikni "Install Now"
+
+  Provera (u novom cmd prozoru):
+      python --version       -> treba da ispiše npr. Python 3.12.x
+
+---------------------------------------------------------------------
+3. INSTALACIJA FFMPEG-a
+---------------------------------------------------------------------
+  Opcija A (winget):
+      winget install Gyan.FFmpeg
+
+  Opcija B (ručno):
+      1. Idi na https://www.gyan.dev/ffmpeg/builds/
+      2. Preuzmi "ffmpeg-release-essentials.zip"
+      3. Raspakuj npr. u C:\ffmpeg  (tako da postoji C:\ffmpeg\bin\ffmpeg.exe)
+      4. Ili dodaj C:\ffmpeg\bin u PATH (Start -> "Edit the system
+         environment variables" -> Environment Variables -> Path -> New),
+         ili samo upiši putanju u .env:   FFMPEG_PATH=C:\ffmpeg\bin\ffmpeg.exe
+
+  Provera:
+      ffmpeg -version
+
+---------------------------------------------------------------------
+4. INSTALACIJA DENO-a  (potrebno za YouTube)
+---------------------------------------------------------------------
+  Od novembra 2025. yt-dlp (alat koji bot koristi za YouTube) traži
+  spoljni JavaScript program da bi rešavao YouTube zaštite. Bez njega
+  YouTube često ne radi.
+
+  Opcija A (winget):
+      winget install DenoLand.Deno
+
+  Opcija B (PowerShell):
+      irm https://deno.land/install.ps1 | iex
+
+  Provera:
+      deno --version
+
+---------------------------------------------------------------------
+5. REGISTRACIJA BOTA NA DISCORD DEVELOPER PORTALU
+---------------------------------------------------------------------
+  1. Otvori https://discord.com/developers/applications i prijavi se
+     svojim Discord nalogom.
+  2. Klikni "New Application" (gore desno), upiši ime bota
+     (npr. "Muzika"), prihvati uslove i klikni "Create".
+  3. (Opciono) Na stranici "General Information" možeš staviti sliku
+     i opis bota.
+  4. U levom meniju otvori "Bot":
+       - Klikni "Reset Token" -> "Yes, do it!" -> kopiraj token.
+         TOKEN JE KAO LOZINKA — nikome ga ne daj (vidi tačku 11).
+         Token se prikazuje samo jednom; ako ga izgubiš, napravi novi.
+       - "Public Bot": isključi ako želiš da samo TI možeš da dodaješ
+         bota na servere.
+       - "Privileged Gateway Intents" (Presence, Server Members,
+         Message Content): NIJEDAN NIJE POTREBAN — ostavi isključeno.
+  5. Kopirani token sačuvaj — upisaćeš ga u .env (korak 8).
+
+---------------------------------------------------------------------
+6. DODAVANJE (INVITE) BOTA NA SERVER
+---------------------------------------------------------------------
+  1. U levom meniju otvori "OAuth2" -> "URL Generator".
+  2. Pod "Scopes" štikliraj:
+       [x] bot
+       [x] applications.commands
+  3. Pod "Bot Permissions" štikliraj:
+       [x] View Channels
+       [x] Send Messages
+       [x] Embed Links
+       [x] Read Message History
+       [x] Connect
+       [x] Speak
+  4. Na dnu se pojavi "Generated URL" — kopiraj ga i otvori u browseru.
+  5. Izaberi server, klikni "Continue" -> "Authorize".
+  6. Bot će se pojaviti na serveru kao "offline" — to je normalno dok
+     ga ne pokreneš (korak 9).
+
+  Isti link možeš koristiti za dodavanje bota na više servera.
+
+---------------------------------------------------------------------
+7. INSTALACIJA BOTA  (install.bat)
+---------------------------------------------------------------------
+  U folderu Discord_Bot dupli klik na:   install.bat
+
+  Skripta će:
+    - napraviti virtuelno okruženje (.venv) — Python paketi bota se
+      instaliraju samo za ovaj projekat, ne zagađuju ostatak sistema
+    - instalirati sve pakete iz requirements.txt:
+        discord.py[voice]  — Discord biblioteka sa podrškom za voice
+        davey              — obavezna Discord DAVE enkripcija za voice
+                             (Discord je zahteva za sve voice pozive od
+                             marta 2026; bez nje bot ne može da uđe u kanal)
+        PyNaCl             — enkripcija zvuka
+        yt-dlp, yt-dlp-ejs — izvlačenje zvuka sa YouTube-a i SoundCloud-a
+        aiohttp            — HTTP zahtevi (Deezer, Spotify linkovi)
+        python-dotenv      — čitanje .env fajla
+    - napraviti fajl .env (ako ne postoji)
+
+  Ručna instalacija (ako ne želiš .bat), u cmd-u unutar foldera:
+      python -m venv .venv
+      .venv\Scripts\activate
+      pip install -r requirements.txt
+
+---------------------------------------------------------------------
+8. PODEŠAVANJE FAJLA .env
+---------------------------------------------------------------------
+  Otvori fajl ".env" (u Notepad-u: desni klik -> Open with -> Notepad).
+
+  OBAVEZNO:
+      DISCORD_TOKEN=ovde_nalepi_token_iz_koraka_5
+
+  PREPORUČENO:
+      GUILD_ID=ID_tvog_servera
+
+  Kako da dobiješ ID servera:
+      1. Discord -> User Settings (zupčanik) -> Advanced ->
+         uključi "Developer Mode"
+      2. Desni klik na ikonicu servera -> "Copy Server ID"
+
+  Zašto GUILD_ID? Sa njim se /komande pojavljuju na tvom serveru
+  ODMAH. Bez njega su komande "globalne" (rade na svim serverima),
+  ali prvi put mogu da se pojave tek posle nekog vremena (do 1 sat).
+  Ako bota koristiš na više servera, ostavi GUILD_ID prazno.
+
+  Ostala (opciona) podešavanja su opisana u tački 17.
+
+---------------------------------------------------------------------
+9. POKRETANJE BOTA  (start.bat)
+---------------------------------------------------------------------
+  Dupli klik na:   start.bat
+
+  Skripta prvo automatski ažurira yt-dlp (YouTube se često menja, pa
+  je ovo najvažnija stvar za stabilan rad), a zatim pokreće bota.
+
+  Kada sve radi, u prozoru ćeš videti nešto poput:
+      Sinhronizovano 17 komandi za server 1234567890 (odmah vidljive).
+      Prijavljen kao Muzika#1234 (ID ...) — na 1 server(a).
+
+  Bot radi dok je ovaj prozor otvoren. Gašenje: zatvori prozor ili Ctrl+C.
+
+  Prva upotreba na Discordu:
+      1. Uđi u neki voice kanal
+      2. U bilo kom tekst kanalu kucaj:   /play Bajaga Plavi safir
+      3. Bot ulazi u tvoj kanal i pušta pesmu
+
+  Želiš da bot radi 24/7? Vidi tačku 9a — bot se tada pali sam, bez
+  prozora, čim se računar uključi.
+
+---------------------------------------------------------------------
+9a. RAD U POZADINI I AUTOMATSKO POKRETANJE SA WINDOWS-om
+---------------------------------------------------------------------
+  Uključivanje (jednom):  dupli klik na  ukljuci_autostart.bat
+      - bot se odmah pokreće u pozadini — NEMA nikakvog prozora
+      - od sada se sam pali svaki put kad se prijaviš na Windows
+      - ako se bot sruši ili nestane interneta, sam se ponovo pokreće
+        posle 15 sekundi
+      - pri svakom pokretanju sam ažurira yt-dlp
+
+  Korisne skripte:
+      status_bota.bat         da li bot radi + poslednji redovi iz loga
+      zaustavi_bota.bat       ugasi bota sada (autostart ostaje uključen,
+                              bot se pali ponovo pri sledećem pokretanju
+                              računara)
+      iskljuci_autostart.bat  ugasi bota i isključi automatsko pokretanje
+      start.bat               pokretanje sa prozorom (za testiranje);
+                              ako bot već radi u pozadini, start.bat
+                              javlja "Bot već radi" — bot ne može da radi
+                              dvaput istovremeno
+
+  Kako radi: u Windows Startup folder
+  (%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup)
+  upisuje se mali fajl MuzickiBot.vbs koji tiho pokreće
+  bot_u_pozadini.bat. Sve što bi bot ispisao u prozoru ide u
+  logs\bot.log — tamo se upisuju SAMO greške i upozorenja.
+
+  VAŽNO: Startup folder se pokreće kad se PRIJAVIŠ na Windows. Ako se
+  računar restartuje (npr. Windows Update) i ostane na ekranu za
+  lozinku, bot čeka dok se ne prijaviš. Ako želiš da radi i bez
+  prijave: Task Scheduler (Planer zadataka) -> Create Task ->
+  "Run whether user is logged on or not", okidač "At startup",
+  akcija: wscript.exe sa argumentom punom putanjom do
+  pokreni_skriveno.vbs. (Tada isključi ukljuci_autostart da ne bi
+  bila dva pokretanja — mada bi drugo ionako samo izašlo.)
+
+  Ako premestiš folder Discord_Bot, pokreni ukljuci_autostart.bat
+  ponovo (putanja je upisana u Startup fajl).
+
+---------------------------------------------------------------------
+9b. YOUTUBE COOKIES (za "My Mix", "Liked videos" i "Watch later")
+---------------------------------------------------------------------
+  Neke YouTube liste su LIČNE — YouTube ih pravi samo za tvoj nalog
+  (u linku piše list=RDMM, list=LL, list=WL...). Bez prijave bot pušta
+  samo pesmu iz linka. Da bi učitao celu ličnu listu, bot mora da
+  "vidi" tvoj YouTube nalog preko cookies fajla:
+
+  1. U Chrome/Edge/Firefox instaliraj ekstenziju
+     "Get cookies.txt LOCALLY".
+  2. Otvori NOVI privatni (Incognito) prozor, idi na youtube.com i
+     prijavi se nalogom čiji My Mix želiš.
+  3. U tom prozoru klikni ekstenziju -> "Export" (format Netscape).
+     Sačuvaj fajl kao  cookies.txt  u folder Discord_Bot.
+  4. ODMAH zatvori privatni prozor (inače YouTube menja cookies i
+     izvezeni prestanu da važe).
+  5. U .env upiši:   YTDL_COOKIES=cookies.txt
+  6. Restartuj bota (zaustavi_bota.bat, pa ukljuci_autostart.bat).
+
+  Napomene:
+  - cookies.txt je kao lozinka za tvoj Google nalog — nikome ga ne
+    šalji (već je u .gitignore).
+  - Cookies posle nekog vremena isteknu — tada ponovi korake 2-4.
+  - YouTube ponekad privremeno ograniči nalog koji koriste ovakvi
+    alati. Rizik je mali za kućnu upotrebu, ali postoji.
+  - Bez cookies-a obične plejliste (list=PL...) i javni Mix-evi
+    (list=RD...) rade normalno — ovo treba SAMO za lične liste.
+
+---------------------------------------------------------------------
+10. REŠAVANJE PROBLEMA
+---------------------------------------------------------------------
+  "python nije prepoznat kao komanda"
+      -> Python nije u PATH-u. Reinstaliraj i štikliraj "Add python.exe
+         to PATH", pa otvori NOVI cmd prozor.
+
+  "FFmpeg nije pronađen"
+      -> Instaliraj FFmpeg (korak 3) i otvori novi prozor, ili upiši
+         punu putanju u .env (FFMPEG_PATH=C:\ffmpeg\bin\ffmpeg.exe).
+
+  Komande se ne pojavljuju kada kucam /
+      -> Upiši GUILD_ID u .env i restartuj bota.
+      -> Proveri da si pri pozivanju bota štiklirao "applications.commands".
+      -> Restartuj Discord aplikaciju (Ctrl+R).
+      -> Ako vidiš DUPLE komande: ranije su registrovane i globalno.
+         Sačekaj ili ostavi samo jedan način (sa ili bez GUILD_ID).
+
+  Bot uđe u kanal ali nema zvuka / ne može da uđe u kanal
+      -> Proveri da bot ima dozvole "Connect" i "Speak" u tom kanalu.
+      -> Pokreni ponovo install.bat (proverava da li je "davey" instaliran).
+      -> Pogledaj poruke u prozoru bota — tu piše tačan razlog.
+
+  Bot "svira" (zeleni krug), ali se NIŠTA ne čuje
+      -> Najčešće je kriva pogrešna verzija biblioteke "davey" (DAVE
+         enkripcija). Pokreni popravi_davey.bat — instalira proverenu
+         verziju 0.1.x. Na vrhu prozora bota mora pisati "davey 0.1.x".
+      -> Proveri i: desni klik na bota -> User Volume (nije na 0, nije Mute).
+
+  YouTube ne radi / "Sign in to confirm you're not a bot" / greška 403
+      -> Restartuj bota preko start.bat (ažurira yt-dlp).
+      -> Proveri da je Deno instaliran:  deno --version
+      -> Ako i dalje ne radi, YouTube je možda privremeno blokirao tvoju
+         IP adresu. Možeš izvesti "cookies.txt" iz browsera (ekstenzija
+         "Get cookies.txt LOCALLY") dok si prijavljen na YouTube, sačuvati
+         ga u folder bota i upisati u .env:  YTDL_COOKIES=cookies.txt
+         Preporuka: koristi sporedni Google nalog, ne glavni.
+      -> U međuvremenu bot sam prelazi na SoundCloud/Deezer kad YouTube
+         ne vrati rezultat.
+
+  Spotify link ne radi
+      -> Proveri da je plejlista javna. Bot čita javnu Spotify stranicu,
+         pa privatne plejliste ne može da vidi. Ako Spotify promeni izgled
+         svoje stranice, ova funkcija može privremeno prestati da radi.
+
+  "Token nije ispravan"
+      -> Na Developer Portalu: Bot -> Reset Token, i nalepi novi u .env.
+
+---------------------------------------------------------------------
+11. BEZBEDNOST
+---------------------------------------------------------------------
+  - Token bota NIKADA ne šalji nikome i ne kači na internet (GitHub,
+    Discord, screenshot...). Ko ima token, potpuno kontroliše bota.
+  - Ako token procuri: odmah Developer Portal -> Bot -> Reset Token.
+  - Fajl .env je već dodat u .gitignore, pa neće završiti na GitHub-u
+    ako projekat jednom staviš tamo.
+
+
+=====================================================================
+                         DEO 2 — O BOTU
+=====================================================================
+
+---------------------------------------------------------------------
+12. KAKO BOT RADI I KAKO PRETRAŽUJE MUZIKU
+---------------------------------------------------------------------
+  Bot služi isključivo za muziku. Ne čita poruke i ne traži nikakve
+  posebne (privilegovane) dozvole. Sve radi preko slash (/) komandi.
+
+  Postoji JEDNA komanda za puštanje:   /play
+  U nju možeš upisati naziv pesme ILI link — bot sam zaključuje šta je.
+
+  Redosled pretrage kada upišeš naziv pesme:
+      1. YouTube      — glavni izvor (najveći izbor)
+      2. SoundCloud   — ako na YouTube-u nema rezultata
+      3. Deezer       — ako ni SoundCloud nema rezultat: bot preko
+                        Deezer kataloga pronađe tačan naziv pesme
+                        ("Izvođač - Pesma") i sa njim ponovo traži na
+                        YouTube/SoundCloud-u (ovo pomaže kod pogrešno
+                        ukucanih naziva). Ako ni tada nema, pušta
+                        30-sekundni zvanični Deezer pregled.
+  Kada bot koristi rezervni izvor, to piše ispod odgovora.
+
+  Linkovi koje /play prihvata:
+      - YouTube video, YouTube plejlista, YouTube Music
+      - SoundCloud pesma ili set (plejlista)
+      - Spotify pesma, album ili plejlista
+      - Deezer pesma, album ili plejlista (uključujući kratke linkove)
+      - I većinu drugih sajtova koje podržava yt-dlp (Bandcamp, Vimeo...)
+
+  Iz jedne plejliste uzima se najviše 100 pesama (menja se u .env).
+
+---------------------------------------------------------------------
+13. PLATFORME — ŠTA RADI BESPLATNO I KAKO
+---------------------------------------------------------------------
+  YouTube
+      Radi besplatno, bez naloga, preko yt-dlp. Glavni izvor.
+
+  SoundCloud
+      Radi besplatno, bez naloga, preko yt-dlp. Prvi rezervni izvor.
+
+  Deezer
+      Deezer ima besplatan javni API koji ne traži nalog ni ključ.
+      Bot ga koristi za: (1) otvaranje Deezer linkova (pesme, albumi,
+      plejliste) i (2) kao rezervu u pretrazi. Pošto Deezer ne dozvoljava
+      puštanje celih pesama bez Premium-a, bot pesme pronalazi na
+      YouTube-u (a 30s pregled je poslednja rezerva).
+
+  Spotify
+      VAŽNO: od februara 2026. Spotify za svoj developer API traži
+      Spotify PREMIUM nalog vlasnika aplikacije. Pošto ti nemaš Premium,
+      bot NE koristi Spotify API. Umesto toga, kada nalepiš Spotify link,
+      bot pročita javnu stranicu tog linka (ono što vidi svako ko otvori
+      link u browseru), uzme nazive pesama i pusti ih preko YouTube-a.
+      Zato Spotify ne može da se koristi kao izvor za pretragu po nazivu
+      (to bi zahtevalo API), ali LINKOVI rade. Ni jedan bot ne može da
+      strimuje zvuk direktno sa Spotify-a — svi rade na ovaj način.
+      Napomena: kod veoma velikih Spotify plejlisti javna stranica može
+      da prikaže samo deo pesama (obično do 100).
+
+  Kako se puštaju Spotify/Deezer plejliste: pesme se odmah dodaju u
+  red, a svaka se traži na YouTube-u tek kada dođe na red — zato je
+  dodavanje plejliste od 100 pesama brzo.
+
+  Pravna napomena: puštanje muzike sa YouTube-a preko alata kao što je
+  yt-dlp nije u skladu sa YouTube uslovima korišćenja. Bot je namenjen
+  za privatnu upotrebu na tvom serveru sa prijateljima.
+
+---------------------------------------------------------------------
+14. SPISAK KOMANDI
+---------------------------------------------------------------------
+  Komande koje si tražio:
+
+  /play <naziv ili link>   Pusti pesmu ili je dodaj u red. Ako ništa ne
+                           svira, odmah počinje. Bot sam ulazi u tvoj
+                           voice kanal.
+  /next                    Preskoči na sledeću pesmu.
+  /previous                Vrati se na prethodnu pesmu (bot pamti sve
+                           puštene pesme u sesiji). Na prvoj pesmi je
+                           pušta ispočetka.
+  /queue [strana]          Prikaži RED ČEKANJA — trenutnu pesmu i pesme
+                           koje SLEDE, sa rednim brojevima (po 10 na
+                           strani). Ovi brojevi se koriste u /jump i /remove.
+  /list [strana]           Prikaži CELU LISTU SESIJE — i pesme koje su
+                           već puštene (✓), trenutnu (▶️) i sledeće.
+                           Razlika od /queue: /queue gleda unapred,
+                           /list prikazuje celu istoriju + red.
+  /stop                    Zaustavi muziku i obriši ceo red. Bot ostaje
+                           u kanalu (sam izlazi posle 5 min neaktivnosti).
+  /help                    Spisak svih komandi (vidiš ga samo ti).
+
+  Dodatne komande koje sam predložio i već ubacio:
+
+  /pause                   Pauziraj.
+  /resume                  Nastavi.
+  /nowplaying              Šta trenutno svira, sa trakom napretka
+                           (0:42 ▬▬▬🔘▬▬▬▬ 3:15) i dugmićima.
+  /jump <broj>             Skoči direktno na pesmu iz reda (broj iz /queue).
+  /remove <broj>           Ukloni pesmu iz reda (broj iz /queue).
+  /clear                   Obriši sve pesme koje slede (trenutna nastavlja).
+  /shuffle                 Izmešaj red.
+  /loop <mod>              Ponavljanje: Isključeno / Trenutna pesma /
+                           Ceo red.
+  /volume <0-150>          Jačina zvuka u procentima (podrazumevano 60%).
+  /leave                   Izbaci bota iz voice kanala.
+  /autoplay [da/ne]        Kad se red isprazni, bot sam nastavlja sa
+                           sličnim pesmama (YouTube "Mix" poslednje
+                           pesme). Bez vrednosti = uključi/isključi.
+  /seek <vreme>            Premotaj trenutnu pesmu: /seek 1:30,
+                           /seek 90 ili /seek 1:02:03.
+  /filter <efekat>         Audio efekti: Bass boost, Nightcore,
+                           Vaporwave, 8D zvuk, Karaoke (uklanja vokal),
+                           Brže x1.25, Sporije x0.8, Bez efekta.
+                           Primenjuje se odmah, od istog mesta u pesmi,
+                           i važi za sve sledeće pesme dok ga ne isključiš.
+                           (Karaoke radi samo na pesmama gde je vokal
+                           u sredini stereo slike — kod većine radi.)
+
+  Plejliste (svaki korisnik ima svoje, do 25 plejlisti po 500 pesama):
+  /playlist save <ime>     Sačuvaj trenutnu listu (sve iz /list) pod
+                           imenom. Isto ime = zamena stare.
+  /playlist load <ime> [izmesaj]
+                           Učitaj plejlistu u red (dok kucaš ime, bot
+                           nudi tvoje plejliste). "izmesaj: True" meša
+                           pesme.
+  /playlist list           Spisak tvojih plejlisti (vidiš samo ti).
+  /playlist delete <ime>   Obriši plejlistu.
+  Plejliste se čuvaju u fajlu data\playlists.json u folderu bota —
+  napravi kopiju tog fajla ako želiš rezervu.
+
+  Pravila:
+    - Komande za kontrolu muzike radi samo neko ko je u ISTOM voice
+      kanalu kao bot (da neko sa strane ne bi gasio muziku).
+    - Ako bot već pušta muziku u jednom kanalu, ne može ga neko
+      "preoteti" u drugi kanal dok ima ljudi koji slušaju.
+    - Najviše 500 pesama u redu (menja se u .env).
+
+---------------------------------------------------------------------
+15. DUGMIĆI, AUTOMATSKI IZLAZAK I OSTALE SITNICE
+---------------------------------------------------------------------
+  - Svaki put kad krene nova pesma, bot pošalje poruku "Sada svira" sa
+    nazivom, trajanjem, izvorom, ko je pustio pesmu i sličicom, i sa
+    dugmićima:   ⏮️ prethodna   ⏯️ pauza/nastavi   ⏭️ sledeća
+                 🔀 izmešaj      ⏹️ stop
+  - Ako pesma ne može da se pusti (obrisana, blokirana u zemlji...),
+    bot javi i automatski pređe na sledeću.
+  - Bot sam izlazi iz kanala:
+       * posle 5 minuta bez muzike (IDLE_TIMEOUT u .env)
+       * 1 minut nakon što svi ljudi izađu iz kanala
+  - Bot ulazi u kanal kao "deafened" (ne sluša razgovor) — to štedi
+    resurse i jasno pokazuje da ne snima ništa.
+  - Svaki server ima svoj, potpuno odvojen red pesama.
+  - Poruke bota se same brišu posle 5 minuta da ne zatrpavaju kanal
+    (MESSAGE_TTL u .env; 0 = ne briši). Poruka "Sada svira" sa
+    dugmićima ostaje dok pesma traje i briše se kad krene sledeća.
+    Poruke koje vidiš samo ti (npr. /help) Discord sam uklanja.
+
+---------------------------------------------------------------------
+16. STRUKTURA PROJEKTA
+---------------------------------------------------------------------
+  Discord_Bot\
+    procitaj_me.txt      ovo uputstvo
+    install.bat          instalacija (jednom)
+    ukljuci_autostart.bat / iskljuci_autostart.bat
+                         rad u pozadini + pokretanje sa Windows-om
+    status_bota.bat / zaustavi_bota.bat
+                         provera / gašenje bota u pozadini
+    bot_u_pozadini.bat, pokreni_skriveno.vbs
+                         pomoćni fajlovi za rad bez prozora (ne diraj)
+    popravi_davey.bat    popravka ako bot svira a ne čuje se zvuk
+    start.bat            pokretanje bota
+    requirements.txt     spisak Python paketa
+    .env                 TVOJA podešavanja i token (ne deli ga!)
+    .env.example         primer podešavanja
+    .gitignore           da se .env ne bi slučajno objavio
+    bot.py               glavni fajl: pokretanje, provera FFmpeg/Deno,
+                         registracija komandi
+    cogs\music.py        sve /komande
+    music\sources.py     pretraga i izvori (YouTube, SoundCloud,
+                         Deezer, Spotify linkovi)
+    music\player.py      red pesama, istorija, ponavljanje, jačina,
+                         automatski izlazak
+    music\ui.py          izgled poruka i dugmići
+    music\playlists.py   sačuvane plejliste
+    data\playlists.json  tvoje sačuvane plejliste (pravi se sam)
+    logs\                dnevnik grešaka (bot.log; konzola.log = padovi
+                         pozadinskog bota)
+
+---------------------------------------------------------------------
+17. SVA PODEŠAVANJA (.env)
+---------------------------------------------------------------------
+  DISCORD_TOKEN    token bota (obavezno)
+  GUILD_ID         ID servera za trenutno pojavljivanje komandi
+  FFMPEG_PATH      putanja do ffmpeg.exe (ako nije u PATH-u)
+  DEFAULT_VOLUME   početna jačina 0-150 (podrazumevano 60)
+  IDLE_TIMEOUT     sekunde bez muzike pre izlaska (podrazumevano 300)
+  MAX_QUEUE        maksimalan broj pesama u redu (podrazumevano 500)
+  MAX_PLAYLIST     maksimum pesama iz jedne plejliste (podrazumevano 100)
+  YTDL_COOKIES     putanja do cookies.txt za YouTube (samo ako treba)
+  YTDL_FORCE_IPV4  1 = YouTube samo preko IPv4 (obično ostavi prazno)
+  MESSAGE_TTL      brisanje poruka bota posle N sekundi (300; 0 = nikad)
+
+  Dnevnik grešaka: logs\bot.log — upisuje se SAMO kad nešto ne radi
+  (greške bota, FFmpeg-a i yt-dlp-a, sa vremenom). Ako je fajl prazan
+  ili ga nema, sve radi kako treba. Kad pokreneš start.bat, u prozoru
+  vidiš i normalne poruke (ko je pustio šta), ali se one ne čuvaju.
+
+  Posle svake izmene .env fajla restartuj bota.
+
+---------------------------------------------------------------------
+18. PREDLOZI ZA DALJE
+---------------------------------------------------------------------
+  Već urađeno: /autoplay, /seek, /filter, /playlist, brisanje poruka,
+  rad u pozadini.
+
+  Još ideja ako zatreba:
+  - Predlozi dok kucaš /play (autocomplete sa rezultatima pretrage)
+  - DJ uloga       samo članovi sa određenom ulogom mogu /stop, /clear...
+  - Glasanje za preskakanje (/next prolazi kad ga traži većina u kanalu)
+  - 24/7 režim     bot nikad ne izlazi iz kanala
+  - /lyrics        link ka tekstu trenutne pesme
+  - Lavalink       ako bot bude na mnogo servera istovremeno
